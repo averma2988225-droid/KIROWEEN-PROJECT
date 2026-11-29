@@ -1,0 +1,652 @@
+/* ==========================================================================
+   Redo Media Hero Section — Crimson Hands & Blood Float Experience
+   Recreated with High-End Editorial Aesthetics & Fluid Motion
+   ========================================================================== */
+
+:root {
+  --bg-deep-black: #060102;
+  --bg-dark-maroon: #160205;
+  --bg-crimson: #5c070f;
+  --bg-ruby-hot: #9e0e18;
+  --bg-flame: #df212b;
+
+  --blood-dark: #420206;
+  --blood-base: #880812;
+  --blood-bright: #c90e1b;
+  --blood-highlight: #ff3b47;
+  --blood-sheen: rgba(255, 200, 205, 0.85);
+
+  --text-white: #ffffff;
+  --text-cream: #f4ede6;
+  --text-muted: rgba(255, 255, 255, 0.65);
+  --text-dim: rgba(255, 255, 255, 0.4);
+
+  --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  
+  --pill-bg: rgba(255, 255, 255, 0.05);
+  --pill-border: rgba(255, 255, 255, 0.12);
+  --pill-blur: 24px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg-deep-black);
+  color: var(--text-white);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* --------------------------------------------------------------------------
+   Background Layers & Radial Vignette
+   -------------------------------------------------------------------------- */
+
+/* Cinematic Fine Noise Filter */
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0.28;
+  mix-blend-mode: overlay;
+}
+
+/* Background Atmospheric Canvas */
+#bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Blood Dripping & Liquid Simulation Canvas */
+#blood-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 15;
+  pointer-events: none;
+}
+
+/* Main Viewport Container */
+.hero-viewport {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 100vh;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, 
+    rgba(175, 18, 28, 0.72) 0%, 
+    rgba(102, 10, 18, 0.78) 32%, 
+    rgba(40, 4, 8, 0.92) 65%, 
+    rgba(6, 1, 2, 0.98) 100%);
+}
+
+/* --------------------------------------------------------------------------
+   Top Navigation
+   -------------------------------------------------------------------------- */
+.top-nav {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2.2rem 3.8rem;
+  width: 100%;
+}
+
+.brand-logo {
+  text-decoration: none;
+  color: var(--text-white);
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.logo-text {
+  font-family: var(--font-serif);
+  font-size: 2.1rem;
+  font-weight: 500;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 20px rgba(255, 60, 60, 0.4);
+  transition: transform 0.3s ease, text-shadow 0.3s ease;
+}
+
+.brand-logo:hover .logo-text {
+  text-shadow: 0 0 35px rgba(255, 70, 70, 0.85);
+  transform: scale(1.02);
+}
+
+/* Centered Floating Glass Pill Navigation */
+.nav-pill {
+  display: flex;
+  align-items: center;
+  gap: 2.4rem;
+  padding: 0.75rem 2.2rem;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  backdrop-filter: blur(var(--pill-blur));
+  -webkit-backdrop-filter: blur(var(--pill-blur));
+  border-radius: 9999px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.nav-pill:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 40px rgba(180, 20, 30, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.nav-item {
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--text-cream);
+  opacity: 0.85;
+  letter-spacing: -0.01em;
+  position: relative;
+  transition: opacity 0.25s ease, color 0.25s ease;
+}
+
+.nav-item:hover {
+  opacity: 1;
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+}
+
+/* Right Action Button */
+.nav-action .btn-touch {
+  text-decoration: none;
+  display: inline-block;
+  padding: 0.75rem 1.7rem;
+  background: #ffffff;
+  color: #0b0103;
+  font-size: 0.92rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  border-radius: 9999px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.nav-action .btn-touch:hover {
+  transform: translateY(-2px) scale(1.02);
+  background-color: #fcebeb;
+  box-shadow: 0 8px 30px rgba(220, 30, 40, 0.5);
+}
+
+/* --------------------------------------------------------------------------
+   Center Hero Typography & Faint Concentric Circles
+   -------------------------------------------------------------------------- */
+.hero-center-content {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 12;
+  text-align: center;
+  pointer-events: none;
+  width: 90%;
+  max-width: 950px;
+}
+
+/* Concentric Radar Rings from Reference */
+.faint-radar-circle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 620px;
+  height: 620px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 80px rgba(220, 20, 30, 0.12);
+  pointer-events: none;
+  animation: radarPulse 16s ease-in-out infinite alternate;
+}
+
+.faint-radar-circle.outer {
+  width: 880px;
+  height: 880px;
+  border: 1px dashed rgba(255, 255, 255, 0.03);
+  animation: radarPulseOuter 24s ease-in-out infinite alternate;
+}
+
+@keyframes radarPulse {
+  0% { transform: translate(-50%, -50%) scale(0.97); opacity: 0.5; }
+  100% { transform: translate(-50%, -50%) scale(1.03); opacity: 0.85; }
+}
+
+@keyframes radarPulseOuter {
+  0% { transform: translate(-50%, -50%) rotate(0deg) scale(0.98); opacity: 0.3; }
+  100% { transform: translate(-50%, -50%) rotate(30deg) scale(1.02); opacity: 0.6; }
+}
+
+.hero-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.8rem, 5.2vw, 5.4rem);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--text-white);
+  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.8), 0 0 80px rgba(220, 20, 30, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.title-line {
+  display: block;
+}
+
+.hero-sub {
+  margin-top: 1.4rem;
+  font-size: clamp(1rem, 1.4vw, 1.35rem);
+  font-weight: 300;
+  color: var(--text-cream);
+  opacity: 0.9;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 15px rgba(0, 0, 0, 0.9);
+}
+
+/* --------------------------------------------------------------------------
+   Floating Hands Scene & Parallax Containers
+   -------------------------------------------------------------------------- */
+.hands-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 11;
+  overflow: hidden;
+  perspective: 1200px;
+}
+
+.hand-container {
+  position: absolute;
+  pointer-events: auto;
+  will-change: transform;
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+
+/* Top-Left Hand: Pointing down */
+.hand-top-left {
+  top: -2%;
+  left: -2%;
+  width: clamp(340px, 42vw, 680px);
+  height: auto;
+  transform-origin: top left;
+  animation: floatHandTL 7s ease-in-out infinite alternate;
+}
+
+/* Bottom-Right Hand: Reaching up */
+.hand-bottom-right {
+  bottom: -4%;
+  right: -2%;
+  width: clamp(350px, 44vw, 700px);
+  height: auto;
+  transform-origin: bottom right;
+  animation: floatHandBR 8s ease-in-out infinite alternate;
+}
+
+/* Organic Floating Keyframes */
+@keyframes floatHandTL {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(12px, 18px, 15px) rotate(1.2deg);
+  }
+  100% {
+    transform: translate3d(-8px, 28px, -10px) rotate(-0.8deg);
+  }
+}
+
+@keyframes floatHandBR {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-18px, -22px, 18px) rotate(-1.4deg);
+  }
+  100% {
+    transform: translate3d(10px, -32px, -8px) rotate(0.9deg);
+  }
+}
+
+/* The Hand Images: Filtered to pure deep monochrome red with high-contrast shadows */
+.hand-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  mix-blend-mode: screen; /* Dissolves shadows seamlessly into the radiant red fog */
+  /* Monochromatic red lighting tone enforcement */
+  filter: contrast(120%) brightness(98%) drop-shadow(0 0 50px rgba(180, 15, 25, 0.45));
+  transition: filter 0.5s ease, opacity 0.5s ease;
+}
+
+.hand-container:hover .hand-img {
+  filter: contrast(125%) brightness(105%) drop-shadow(0 0 75px rgba(240, 30, 45, 0.75));
+}
+
+/* Vivid Blood Style Toggle Class */
+.hand-img.blood-saturated {
+  filter: contrast(135%) brightness(102%) drop-shadow(0 0 65px rgba(220, 10, 25, 0.65)) hue-rotate(-5deg) saturate(140%);
+}
+
+/* Eerie Atmospheric Soft Red Glow Behind Each Hand */
+.hand-glow {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(65px);
+  z-index: -1;
+  opacity: 0.65;
+  transition: opacity 0.5s ease;
+}
+
+.hand-glow-tl {
+  background: radial-gradient(circle, rgba(230, 25, 35, 0.5) 0%, rgba(120, 10, 20, 0) 70%);
+}
+
+.hand-glow-br {
+  background: radial-gradient(circle, rgba(240, 30, 40, 0.55) 0%, rgba(130, 10, 20, 0) 70%);
+}
+
+/* Drip Anchor Positions for blood emitters */
+.drip-anchor {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Top-left hand finger tip anchors */
+.drip-anchor-tl-index { top: 62%; left: 74%; }
+.drip-anchor-tl-thumb { top: 40%; left: 63%; }
+.drip-anchor-tl-palm  { top: 52%; left: 50%; }
+
+/* Bottom-right hand finger tip anchors */
+.drip-anchor-br-index  { top: 35%; left: 32%; }
+.drip-anchor-br-middle { top: 45%; left: 24%; }
+.drip-anchor-br-wrist  { top: 78%; left: 48%; }
+
+/* --------------------------------------------------------------------------
+   Bottom Status & Telemetry Bar
+   -------------------------------------------------------------------------- */
+.bottom-bar {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.8rem 3.8rem;
+  width: 100%;
+}
+
+.telemetry-item {
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 400;
+  color: var(--text-dim);
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  background-color: var(--blood-bright);
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 0 10px var(--blood-bright);
+  animation: pulseDot 2s infinite ease-in-out;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 0.4; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 15px var(--blood-highlight); }
+}
+
+.scroll-explore {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.scroll-explore:hover {
+  opacity: 1;
+  transform: translateY(3px);
+}
+
+.scroll-text {
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  color: var(--text-cream);
+  font-weight: 400;
+}
+
+.scroll-arrow {
+  font-size: 0.95rem;
+  color: var(--blood-highlight);
+  animation: scrollBob 2.2s infinite ease-in-out;
+}
+
+@keyframes scrollBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+
+/* --------------------------------------------------------------------------
+   Interactive Controls Drawer (Settings)
+   -------------------------------------------------------------------------- */
+.control-panel {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  z-index: 100;
+}
+
+.control-toggle {
+  background: rgba(20, 2, 5, 0.8);
+  border: 1px solid rgba(255, 60, 70, 0.3);
+  color: #ffb5ba;
+  padding: 0.55rem 1.1rem;
+  border-radius: 9999px;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  transition: all 0.25s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.control-toggle:hover {
+  background: rgba(45, 5, 10, 0.9);
+  border-color: rgba(255, 80, 90, 0.6);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 25px rgba(220, 20, 30, 0.4);
+}
+
+.control-drawer {
+  position: absolute;
+  bottom: calc(100% + 0.8rem);
+  right: 0;
+  width: 280px;
+  background: rgba(14, 2, 4, 0.92);
+  border: 1px solid rgba(255, 60, 70, 0.25);
+  border-radius: 16px;
+  padding: 1.4rem;
+  backdrop-filter: blur(24px);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.8), 0 0 35px rgba(160, 10, 20, 0.25);
+  display: none;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.control-drawer.open {
+  display: flex;
+  animation: drawerSlide 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes drawerSlide {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.drawer-header {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #ffccd0;
+  border-bottom: 1px solid rgba(255, 60, 70, 0.15);
+  padding-bottom: 0.5rem;
+  letter-spacing: 0.01em;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.control-group label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.control-group input[type="range"] {
+  accent-color: var(--blood-bright);
+  cursor: pointer;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+}
+
+.btn-group {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.mode-btn {
+  flex: 1;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.75rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-cream);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mode-btn.active, .mode-btn:hover {
+  background: var(--blood-base);
+  border-color: var(--blood-bright);
+  color: #ffffff;
+}
+
+.btn-splash {
+  width: 100%;
+  padding: 0.6rem;
+  background: linear-gradient(135deg, var(--blood-base), var(--blood-bright));
+  border: none;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-splash:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 18px rgba(220, 20, 30, 0.5);
+}
+
+/* --------------------------------------------------------------------------
+   Mobile & Tablet Responsiveness
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .top-nav {
+    padding: 1.5rem 1.8rem;
+  }
+
+  .nav-pill {
+    display: none; /* Hide center pill on mobile to keep focus on hands and title */
+  }
+
+  .hand-top-left {
+    width: 60vw;
+    top: -3%;
+    left: -8%;
+  }
+
+  .hand-bottom-right {
+    width: 65vw;
+    bottom: -4%;
+    right: -8%;
+  }
+
+  .hero-title {
+    font-size: 2.5rem;
+  }
+
+  .bottom-bar {
+    padding: 1.2rem 1.8rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-title {
+    font-size: 2rem;
+  }
+
+  .hero-sub {
+    font-size: 0.95rem;
+  }
+
+  .nav-action .btn-touch {
+    padding: 0.6rem 1.2rem;
+    font-size: 0.82rem;
+  }
+}

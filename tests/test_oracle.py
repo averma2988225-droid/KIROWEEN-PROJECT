@@ -1,0 +1,49 @@
+from hypothesis import given, strategies as st
+from lazarus.oracle import diff, _eq
+from lazarus.receipt import verdict
+
+
+def case(args, out):
+    return {"args": args, "out": out}
+
+
+def test_equal_and_float_tolerance():
+    old = {"m.f": [case("1", {"ok": 0.1 + 0.2})]}
+    new = {"m.f": [case("1", {"ok": 0.3})]}
+    b = diff(old, new)
+    assert b.compared == 1 and b.equal == 1 and b.score == 100.0
+
+
+def test_new_crash_and_changed_and_exception_types():
+    old = {"m.f": [case("a", {"ok": 1}), case("b", {"ok": 1}), case("c", {"exc": "TypeError"}), case("d", {"exc": "TypeError"})]}
+    new = {"m.f": [case("a", {"exc": "AttributeError"}), case("b", {"ok": 2}), case("c", {"exc": "TypeError"}), case("d", {"exc": "ValueError"})]}
+    b = diff(old, new)
+    assert b.kinds() == {"new_crash": 1, "changed": 2} and b.equal == 1
+
+
+def test_input_drift_excluded():
+    b = diff({"m.f": [case("a", {"ok": 1})]}, {"m.f": [case("DIFFERENT", {"ok": 9})]})
+    assert b.compared == 0 and b.input_drift == 1 and verdict(b.to_dict()) == "UNVERIFIED"
+
+
+def test_missing_function_and_import_error():
+    b = diff({"m.f": [case("a", {"ok": 1})]}, {"<import> m": [case("", {"exc": "ImportError"})]})
+    assert {"missing_in_new", "new_import_error"} <= set(b.kinds())
+
+
+def test_bool_not_equal_to_int():
+    assert not _eq(True, 1)
+
+
+@given(st.lists(st.one_of(st.integers(), st.floats(allow_nan=False, allow_infinity=False), st.text(max_size=5)), max_size=8))
+def test_self_diff_is_always_perfect(vals):
+    r = {"m.f": [case(str(i), {"ok": v}) for i, v in enumerate(vals)]}
+    b = diff(r, r)
+    assert b.equal == b.compared and (b.compared == 0 or b.score == 100.0)
+
+
+@given(st.lists(st.integers(), min_size=1, max_size=8))
+def test_any_change_is_detected(vals):
+    old = {"m.f": [case(str(i), {"ok": v}) for i, v in enumerate(vals)]}
+    new = {"m.f": [case(str(i), {"ok": v + 1}) for i, v in enumerate(vals)]}
+    assert diff(old, new).equal == 0

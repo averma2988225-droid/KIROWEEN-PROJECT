@@ -1,0 +1,13 @@
+[project]
+name = "lazarus-revive"
+version = "0.1.0"
+description = "Revive dead Python code and prove it still behaves the same"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["uv>=0.4"]
+
+[project.scripts]
+lazarus = "lazarus.cli:main"
+
+[tool.setuptools]
+packages = ["lazarus"]

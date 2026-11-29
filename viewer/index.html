@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiro — Behavioral Revival Receipt</title>
+  <link rel="icon" type="image/png" href="kiro-halloween-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Procedural Crimson Radial & Stippled Glow Canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Interactive Blood Dripping & Floating Liquid Canvas -->
+  <canvas id="blood-canvas"></canvas>
+
+  <!-- Floating Red Hands Scene (Redo Media Creation Hands) -->
+  <div class="hands-floating-scene" id="hands-floating-scene" aria-hidden="true">
+    <div class="hand-container hand-tl" id="hand-tl">
+      <div class="hand-glow hand-glow-tl"></div>
+      <img src="assets/hand_top_left.png" alt="Crimson Hand Top Left" class="hand-img" id="img-hand-tl" decoding="async" />
+      <div class="drip-anchor drip-anchor-tl-index"></div>
+      <div class="drip-anchor drip-anchor-tl-thumb"></div>
+      <div class="drip-anchor drip-anchor-tl-palm"></div>
+    </div>
+    <div class="hand-container hand-br" id="hand-br">
+      <div class="hand-glow hand-glow-br"></div>
+      <img src="assets/hand_bottom_right.png" alt="Crimson Hand Bottom Right with Blood" class="hand-img" id="img-hand-br" decoding="async" />
+      <div class="drip-anchor drip-anchor-br-index"></div>
+      <div class="drip-anchor drip-anchor-br-middle"></div>
+      <div class="drip-anchor drip-anchor-br-wrist"></div>
+    </div>
+  </div>
+
+  <!-- Main Viewport Layout -->
+  <main class="viewport-layout">
+    
+    <!-- Left Column: Navigation, Run Switcher & Monitor Bezel -->
+    <aside class="left-panel">
+      <!-- Top Brand Anchor -->
+      <div class="brand-anchor">
+        <div class="brand-title">
+          <div class="brand-logo-container" id="brand-logo-wrap" role="img" aria-label="Kiro Halloween Ghost Logo" title="Kiroween Ghost — Hover for Spooky Spirits!">
+            <span class="spooky-aura"></span>
+            <span class="spooky-wisp wisp-1"></span>
+            <span class="spooky-wisp wisp-2"></span>
+            <span class="spooky-wisp wisp-3"></span>
+            <img src="kiro-halloween-logo.png" alt="Kiro Halloween Logo" class="brand-logo" decoding="async" />
+          </div>
+          <span class="brand-name">KIRO</span>
+          <span class="brand-badge">VERIFICATION</span>
+        </div>
+        <p class="brand-sub">Behavioral Oracle &amp; Revival Receipt</p>
+      </div>
+
+      <!-- Navigation & Views -->
+      <nav class="meta-nav" aria-label="Viewer Navigation">
+        <div class="nav-section-title">VERIFICATION VIEWS</div>
+        <ul class="nav-col">
+          <li><button class="nav-link live-revival-nav" data-view="sandbox"><span class="pulse-spark">⚡</span> Live Code Reviver <span class="badge-count live">SANDBOX</span></button></li>
+          <li><button class="nav-link active" data-view="receipt">Revival Receipt <span class="badge-count" id="count-receipt">120</span></button></li>
+          <li><button class="nav-link" data-view="drift">Drift &amp; Red State <span class="badge-count warn" id="count-drift">8</span></button></li>
+          <li><button class="nav-link" data-view="diagnosis">Diagnosis &amp; Breakages <span class="badge-count" id="count-diagnosis">4</span></button></li>
+          <li><button class="nav-link" data-view="codemods">AST Codemods <span class="badge-count" id="count-codemods">3</span></button></li>
+          <li><button class="nav-link" data-view="counterexamples">Counterexamples <span class="badge-count" id="count-counterexamples">1</span></button></li>
+        </ul>
+
+        <div class="nav-section-title" style="margin-top: 2rem;">BENCHMARK RUNS</div>
+        <ul class="nav-col">
+          <li><button class="nav-link demo-link active" data-run="driftlib">demo/driftlib <span class="tag-near">SUM DRIFT</span></button></li>
+          <li><button class="nav-link demo-link" data-run="deadlib">demo/deadlib <span class="tag-verified">VERIFIED</span></button></li>
+          <li><button class="nav-link demo-link" data-run="regression">demo/unverified <span class="tag-unverified">REGRESSION</span></button></li>
+          <li>
+            <label class="nav-link file-upload-btn">
+              <span>+ Load receipt.json</span>
+              <input type="file" id="file-input" accept=".json" style="display:none;" />
+            </label>
+          </li>
+        </ul>
+      </nav>
+
+      <!-- Bottom-left Monitor Bezel & Geometric Crosshair Intersection -->
+      <div class="bottom-left-anchor">
+        <!-- 3-Axis Geometric Crosshair at Top-Right Corner of Preview Box -->
+        <div class="crosshair-decoration" aria-hidden="true">
+          <span class="ch-line ch-horizontal"></span>
+          <span class="ch-line ch-vertical"></span>
+          <span class="ch-line ch-diagonal"></span>
+        </div>
+
+        <!-- Mini Monitor Frame -->
+        <div class="preview-card" id="preview-trigger" role="button" tabindex="0" aria-label="Inspect Environment">
+          <div class="preview-bezel">
+            <div class="preview-screen">
+              <div class="screen-telemetry">
+                <div class="tel-row">
+                  <span class="tel-label">OLD WORLD</span>
+                  <span class="tel-val" id="monitor-old">Python 3.8.20 (2020-01-01)</span>
+                </div>
+                <div class="tel-row">
+                  <span class="tel-label">NEW WORLD</span>
+                  <span class="tel-val" id="monitor-new">Python 3.12.3 (Current)</span>
+                </div>
+                <div class="tel-row">
+                  <span class="tel-label">ORACLE</span>
+                  <span class="tel-val text-spectral" id="monitor-oracle">uv --exclude-newer baseline</span>
+                </div>
+              </div>
+              <p class="preview-caption">
+                <span class="caption-bright" id="monitor-hash">sha256: 7f1068...</span>
+                <span class="caption-dim">CLICK TO INSPECT</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Column: Hero, Telemetry & Interactive Inspection -->
+    <section class="hero-panel">
+      <!-- Faint Radar Circles from Redo Media -->
+      <div class="faint-radar-circle" aria-hidden="true"></div>
+      <div class="faint-radar-circle outer" aria-hidden="true"></div>
+
+      <!-- Top Status Banner -->
+      <header class="hero-header">
+        <div class="hero-top-meta">
+          <span class="meta-tag" id="meta-run-id">RUN #20261119-01</span>
+          <span class="meta-sep">&bull;</span>
+          <span class="meta-tag" id="meta-timestamp">2026-11-19 14:11:00 UTC</span>
+          <span class="meta-sep">&bull;</span>
+          <span class="meta-tag" id="meta-target-repo">demo/driftlib</span>
+        </div>
+
+        <div class="hero-title-row">
+          <h1 class="hero-heading" id="hero-title">
+            Revived with <span class="text-glow" id="hero-verdict">VERIFIED_NEAR</span>
+          </h1>
+          <div class="verdict-pill-container" id="verdict-container">
+            <span class="verdict-pill pill-near" id="verdict-pill">VERIFIED_NEAR</span>
+          </div>
+        </div>
+
+        <p class="hero-description" id="hero-description">
+          Behavior matches baseline across 120 generated calls. Float tolerance drift was detected and explicitly flagged rather than silently ignored. Set B held-out probes confirm stability.
+        </p>
+
+        <!-- Action CTAs -->
+        <div class="cta-group">
+          <button type="button" class="btn btn-primary pulse-button-primary" id="open-sandbox-btn">
+            <span>⚡ Revive Custom Code</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="open-json-modal">
+            <span>Inspect Raw Receipt.json</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="copy-markdown-btn">
+            <span id="copy-text">Copy Markdown Receipt</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="open-about-modal">
+            <span>About Kiroween '26</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Telemetry Metric Cards -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-header">TOTAL PROBES</div>
+          <div class="metric-value" id="stat-total">120</div>
+          <div class="metric-sub" id="stat-total-sub">Deterministic inputs</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-header">EXACT MATCH</div>
+          <div class="metric-value text-green" id="stat-exact">112</div>
+          <div class="metric-sub">Bit-identical output</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-header">NEAR EQUAL (FLAGGED)</div>
+          <div class="metric-value text-amber" id="stat-near">8</div>
+          <div class="metric-sub">Float drift (rel &lt; 1e-9)</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-header">REGRESSIONS</div>
+          <div class="metric-value text-red" id="stat-diff">0</div>
+          <div class="metric-sub">Zero divergence on Set B</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-header">HELD-OUT SET B</div>
+          <div class="metric-value text-spectral" id="stat-heldout">100%</div>
+          <div class="metric-sub">Blind scoring oracle</div>
+        </div>
+      </div>
+
+      <!-- Dynamic View Container -->
+      <div class="view-content-container" id="view-container">
+        <!-- Rendered by JS based on current view -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Dialog -->
+  <div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="modal-close" id="modal-close" aria-label="Close modal">&times;</button>
+      
+      <!-- Raw Receipt View -->
+      <div id="modal-body-json" class="modal-view">
+        <div class="modal-header-row">
+          <h2 id="modal-title" class="modal-heading">Raw Revival Receipt</h2>
+          <button class="btn-micro" id="copy-json-btn">Copy JSON</button>
+        </div>
+        <p class="modal-subtext">Cryptographically verifiable proof emitted at run completion.</p>
+        <pre class="code-box"><code id="raw-json-code"></code></pre>
+      </div>
+
+      <!-- About Lazarus & Kiroween View -->
+      <div id="modal-body-about" class="modal-view hidden">
+        <h2 class="modal-heading">Lazarus &bull; Kiroween 2026</h2>
+        <div class="about-track-badge">TRACK: RESURRECTION</div>
+        <p class="modal-subtext">
+          Lazarus checks that modernized (or AI-edited) code behaves exactly like the original dormant code. It replays identical probes in the old era (via <code>uv --exclude-newer</code>) and the modern environment (Python 3.12), generating an honest <strong>Revival Receipt</strong>.
+        </p>
+        <div class="about-points">
+          <div class="point-item">
+            <strong>Honest Claims Policy:</strong> We say <em>"behavior matched on N generated inputs"</em>, never <em>"proved correct"</em>.
+          </div>
+          <div class="point-item">
+            <strong>3-Bucket Difference:</strong> Exact, Near (float drift explicitly flagged), and Different. Near is never silently swept under the rug.
+          </div>
+          <div class="point-item">
+            <strong>Blind Scoring:</strong> Set A guides repairs; held-out Set B scores the receipt. Lazarus never grades its own homework.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>

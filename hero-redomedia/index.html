@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redo. — Imagine a Space Between Vision & Impact</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Film Grain SVG Overlay -->
+  <svg class="noise-overlay" aria-hidden="true">
+    <filter id="noiseFilter">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.07 0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#noiseFilter)" />
+  </svg>
+
+  <!-- Ambient Glowing Radial Canvas & Orbital Geometry -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Interactive Blood Dripping & Floating Liquid Canvas -->
+  <canvas id="blood-canvas"></canvas>
+
+  <!-- Main Hero Viewport -->
+  <div class="hero-viewport" id="hero-viewport">
+
+    <!-- Top Navigation Bar -->
+    <header class="top-nav">
+      <!-- Logo -->
+      <a href="#" class="brand-logo">
+        <span class="logo-text">Redo.</span>
+      </a>
+
+      <!-- Centered Floating Glass Pill -->
+      <nav class="nav-pill" aria-label="Main Navigation">
+        <a href="#services" class="nav-item">Services</a>
+        <a href="#featured" class="nav-item">Featured Work</a>
+        <a href="#reviews" class="nav-item">Reviews</a>
+      </nav>
+
+      <!-- Action Button -->
+      <div class="nav-action">
+        <a href="#contact" class="btn-touch">Get In Touch</a>
+      </div>
+    </header>
+
+    <!-- Floating Hands Layer (3D Parallax & Organic Bobbing) -->
+    <div class="hands-scene" id="hands-scene">
+      
+      <!-- Top-Left Hand: Pointing downwards (Creation of Adam God's hand) -->
+      <div class="hand-container hand-top-left" id="hand-tl">
+        <div class="hand-glow hand-glow-tl"></div>
+        <img 
+          src="assets/hand_top_left.png" 
+          alt="Top Left Hand floating in deep crimson red" 
+          class="hand-img hand-img-tl" 
+          id="img-hand-tl"
+        />
+        <div class="drip-anchor drip-anchor-tl-arm" style="top: 15%; left: 15%;"></div>
+        <div class="drip-anchor drip-anchor-tl-wrist" style="top: 30%; left: 32%;"></div>
+        <div class="drip-anchor drip-anchor-tl-palm" style="top: 48%; left: 52%;"></div>
+        <div class="drip-anchor drip-anchor-tl-thumb" style="top: 38%; left: 66%;"></div>
+        <div class="drip-anchor drip-anchor-tl-index" style="top: 64%; left: 76%;"></div>
+        <div class="drip-anchor drip-anchor-tl-middle" style="top: 72%; left: 62%;"></div>
+      </div>
+
+      <!-- Bottom-Right Hand: Reaching upwards (Creation of Adam's hand) -->
+      <div class="hand-container hand-bottom-right" id="hand-br">
+        <div class="hand-glow hand-glow-br"></div>
+        <img 
+          src="assets/hand_bottom_right.png" 
+          alt="Bottom Right Hand reaching up in deep crimson red with dripping blood" 
+          class="hand-img hand-img-br" 
+          id="img-hand-br"
+        />
+        <div class="drip-anchor drip-anchor-br-arm" style="top: 88%; left: 68%;"></div>
+        <div class="drip-anchor drip-anchor-br-wrist" style="top: 75%; left: 50%;"></div>
+        <div class="drip-anchor drip-anchor-br-palm" style="top: 55%; left: 38%;"></div>
+        <div class="drip-anchor drip-anchor-br-index" style="top: 34%; left: 30%;"></div>
+        <div class="drip-anchor drip-anchor-br-middle" style="top: 42%; left: 22%;"></div>
+        <div class="drip-anchor drip-anchor-br-thumb" style="top: 60%; left: 20%;"></div>
+      </div>
+
+    </div>
+
+    <!-- Center Hero Typography -->
+    <main class="hero-center-content" id="hero-text-block">
+      <div class="faint-radar-circle" aria-hidden="true"></div>
+      <div class="faint-radar-circle outer" aria-hidden="true"></div>
+
+      <h1 class="hero-title">
+        <span class="title-line">Imagine a space</span>
+        <span class="title-line">between vision &amp; impact</span>
+      </h1>
+      <p class="hero-sub">that’s where we thrive.</p>
+    </main>
+
+    <!-- Bottom Status & Telemetry Bar -->
+    <footer class="bottom-bar">
+      <!-- Left: Clock & Timezone -->
+      <div class="telemetry-item time-display" id="live-clock">
+        12:04 PM
+      </div>
+
+      <!-- Center: Scroll to Explore -->
+      <div class="scroll-explore" role="button" tabindex="0">
+        <span class="scroll-text">Scroll to Explore</span>
+        <span class="scroll-arrow">&#8595;</span>
+      </div>
+
+      <!-- Right: System / City Status -->
+      <div class="telemetry-item location-display">
+        <span class="status-dot"></span>
+        <span class="loc-code">PNQ, IND</span>
+      </div>
+    </footer>
+
+    <!-- Interactive Atmosphere Controls Overlay -->
+    <aside class="control-panel" id="control-panel">
+      <button class="control-toggle" id="control-toggle" title="Atmosphere Settings">
+        <span class="toggle-icon">✦</span> Settings
+      </button>
+      <div class="control-drawer" id="control-drawer">
+        <div class="drawer-header">Redo Blood &amp; Hands FX</div>
+        
+        <div class="control-group">
+          <label for="blood-intensity">Blood Drip Intensity</label>
+          <input type="range" id="blood-intensity" min="1" max="10" value="6" />
+        </div>
+
+        <div class="control-group">
+          <label for="floating-particles">Floating Blood Droplets</label>
+          <input type="range" id="floating-particles" min="10" max="120" value="50" />
+        </div>
+
+        <div class="control-group">
+          <label>Hands Style</label>
+          <div class="btn-group">
+            <button class="mode-btn active" data-style="crimson-sculpted">Deep Crimson</button>
+            <button class="mode-btn" data-style="blood-saturated">Vivid Blood</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <button class="btn-splash" id="trigger-splash">Blood Burst Effect</button>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

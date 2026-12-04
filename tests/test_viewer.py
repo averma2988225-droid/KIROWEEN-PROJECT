@@ -17,3 +17,5 @@ def test_viewer_marks_demo_heldout_data_unavailable_and_escapes_html():
     assert 'heldout_match: "unavailable"' in source
     assert "function escapeHtml" in source
     assert "json.heldout || json.after" in source
+    assert "probeScope: 'mismatches'" in source
+    assert "recorded mismatches" in source

@@ -64,7 +64,8 @@ def unpin(req_file: Path, out: Path) -> Path:
 def _partition_probe_file(probe_file, work):
     """Require explicit, disjoint A/B labels for manually supplied probes."""
     sets = {"A": [], "B": []}
-    seen = set()
+    fingerprints = {"A": [], "B": []}
+    seen_ids, seen_inputs = set(), set()
     for line_no, line in enumerate(Path(probe_file).read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
@@ -75,11 +76,18 @@ def _partition_probe_file(probe_file, work):
         target, case_id, set_name = item.get("target"), item.get("case_id"), item.get("set")
         if not target or case_id is None or set_name not in sets:
             raise ValueError("manual probes must include target, case_id, and set A or B")
-        key = (target, str(case_id))
-        if key in seen:
+        id_key = (target, str(case_id))
+        if id_key in seen_ids:
             raise ValueError(f"manual probe appears more than once: {target}#{case_id}")
-        seen.add(key)
+        seen_ids.add(id_key)
+        normalized = json.dumps({"target": target, "args": item.get("args", []),
+                                 "kwargs": item.get("kwargs", {})}, sort_keys=True, separators=(",", ":"))
+        fingerprint = hashlib.sha256(normalized.encode()).hexdigest()
+        if fingerprint in seen_inputs:
+            raise ValueError(f"manual probes overlap by input: {target}#{case_id}")
+        seen_inputs.add(fingerprint)
         sets[set_name].append(json.dumps(item))
+        fingerprints[set_name].append(fingerprint)
     if not sets["A"] or not sets["B"]:
         raise ValueError("manual probe file must contain non-empty, disjoint sets A and B")
     paths = {}
@@ -87,7 +95,7 @@ def _partition_probe_file(probe_file, work):
         path = Path(work) / f"probes_{set_name}.jsonl"
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         paths[set_name] = path
-    return paths, {name: len(lines) for name, lines in sets.items()}
+    return paths, {name: {"count": len(sets[name]), "fingerprints": fingerprints[name]} for name in sets}
 
 
 def _run_pipeline(src, work, old_dir, new_dir, req, new_req, as_of, label, old_python, new_python,
@@ -107,7 +115,7 @@ def _run_pipeline(src, work, old_dir, new_dir, req, new_req, as_of, label, old_p
     r = Receipt(repo=label, as_of=as_of, old_python=old_python, new_python=new_python,
                 old_packages=old_packages, new_packages=new_packages,
                 probe_config={"set_a_seed": seed, "set_b_seed": seed + 1, "cases": ncases, "modules": list(modules),
-                              "probe_sets": probe_counts or {"A": ncases, "B": ncases}})
+                              "probe_sets": probe_counts or {"A": {"count": ncases}, "B": {"count": ncases}}})
     r.source = source_metadata(str(src), label)
     if sandbox == "docker":
         r.environments = {

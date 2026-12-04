@@ -475,13 +475,14 @@
 
   function renderReceiptView() {
     const section = document.createElement('div');
+    const showingMismatches = currentRunData.probeScope === 'mismatches';
     section.innerHTML = `
       <div class="view-section-header">
         <div>
           <div class="view-title">Revival Receipt &bull; Execution Proof</div>
-          <div class="view-subtitle">Comparison results between old-era baseline and modernized replay</div>
+          <div class="view-subtitle">${showingMismatches ? `Showing ${currentRunData.probes.length} recorded mismatches from ${currentRunData.counts.total} tested probes` : 'Comparison results between old-era baseline and modernized replay'}</div>
         </div>
-        <span class="badge-count">${currentRunData.counts.total} Probes</span>
+        <span class="badge-count">${currentRunData.counts.total} Tested</span>
       </div>
       <div class="data-table-container">
         <table class="data-table">
@@ -1097,7 +1098,8 @@ class TestLegacyMath(unittest.TestCase):
       })),
       breakages: json.advice || [],
       codemods: json.changes || [],
-      counterexamples: json.counterexamples || []
+      counterexamples: json.counterexamples || [],
+      probeScope: 'mismatches'
     };
   }
 

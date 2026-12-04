@@ -61,9 +61,38 @@ def unpin(req_file: Path, out: Path) -> Path:
     return out
 
 
+def _partition_probe_file(probe_file, work):
+    """Require explicit, disjoint A/B labels for manually supplied probes."""
+    sets = {"A": [], "B": []}
+    seen = set()
+    for line_no, line in enumerate(Path(probe_file).read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError as error:
+            raise ValueError(f"invalid manual probe JSON on line {line_no}") from error
+        target, case_id, set_name = item.get("target"), item.get("case_id"), item.get("set")
+        if not target or case_id is None or set_name not in sets:
+            raise ValueError("manual probes must include target, case_id, and set A or B")
+        key = (target, str(case_id))
+        if key in seen:
+            raise ValueError(f"manual probe appears more than once: {target}#{case_id}")
+        seen.add(key)
+        sets[set_name].append(json.dumps(item))
+    if not sets["A"] or not sets["B"]:
+        raise ValueError("manual probe file must contain non-empty, disjoint sets A and B")
+    paths = {}
+    for set_name, lines in sets.items():
+        path = Path(work) / f"probes_{set_name}.jsonl"
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        paths[set_name] = path
+    return paths, {name: len(lines) for name, lines in sets.items()}
+
+
 def _run_pipeline(src, work, old_dir, new_dir, req, new_req, as_of, label, old_python, new_python,
                   old_runner, new_runner, old_packages, new_packages, seed, ncases, modules,
-                  write_kiro, log, sandbox, probe_file=None):
+                  write_kiro, log, sandbox, probe_file=None, heldout_probe_file=None, probe_counts=None):
     log(f"[1/5] Building the old world: Python {old_python}, packages as of {as_of}")
     log(f"[2/5] Building the new world: Python {new_python}, latest packages")
     log("[3/5] Recording ground-truth behavior in the old world")
@@ -72,12 +101,13 @@ def _run_pipeline(src, work, old_dir, new_dir, req, new_req, as_of, label, old_p
                                  probe_file=probe_file)
     heldout_baseline = oracle.run_driver(old_runner, old_dir, seed + 1, ncases, modules, sandbox=sandbox,
                                          docker_environment=old_runner if sandbox == "docker" else None,
-                                         probe_file=probe_file)
+                                         probe_file=heldout_probe_file or probe_file)
     (work / "baseline.json").write_text(json.dumps(baseline, indent=2, default=str))
     (work / "baseline_heldout.json").write_text(json.dumps(heldout_baseline, indent=2, default=str))
     r = Receipt(repo=label, as_of=as_of, old_python=old_python, new_python=new_python,
                 old_packages=old_packages, new_packages=new_packages,
-                probe_config={"set_a_seed": seed, "set_b_seed": seed + 1, "cases": ncases, "modules": list(modules)})
+                probe_config={"set_a_seed": seed, "set_b_seed": seed + 1, "cases": ncases, "modules": list(modules),
+                              "probe_sets": probe_counts or {"A": ncases, "B": ncases}})
     r.source = source_metadata(str(src), label)
     if sandbox == "docker":
         r.environments = {
@@ -107,7 +137,7 @@ def _run_pipeline(src, work, old_dir, new_dir, req, new_req, as_of, label, old_p
                                      probe_file=probe_file)
     verify_heldout = oracle.run_driver(new_runner, new_dir, seed + 1, ncases, modules, sandbox=sandbox,
                                        docker_environment=new_runner if sandbox == "docker" else None,
-                                       probe_file=probe_file)
+                                       probe_file=heldout_probe_file or probe_file)
     (work / "verify_after.json").write_text(json.dumps(verify_after, indent=2, default=str))
     (work / "verify_heldout.json").write_text(json.dumps(verify_heldout, indent=2, default=str))
     r.after = oracle.diff(baseline, verify_after).to_dict()
@@ -161,14 +191,18 @@ def revive(target, old_python="3.8", new_python="3.12", as_of=None, packages=(),
         shutil.copytree(src, d, ignore=IGNORE)
     req = old_dir / "requirements.txt"
     new_req = unpin(req, work / "req_new.txt") if req.exists() else None
+    probe_a, probe_b, probe_counts = probe_file, probe_file, None
+    if probe_file:
+        partitioned, probe_counts = _partition_probe_file(probe_file, work)
+        probe_a, probe_b = partitioned["A"], partitioned["B"]
     if sandbox == "docker":
         with managed_environment(old_python, req if req.exists() else None, packages, as_of) as old_env:
             with managed_environment(new_python, new_req, packages, None) as new_env:
                 return _run_pipeline(src, work, old_dir, new_dir, req, new_req, as_of, label,
                                      old_python, new_python, old_env, new_env, {}, {}, seed, ncases,
-                                     modules, write_kiro, log, sandbox, probe_file)
+                                     modules, write_kiro, log, sandbox, probe_a, probe_b, probe_counts)
     old_py = envs.make_env(work / "env_old", old_python, as_of, packages, req if req.exists() else None)
     new_py = envs.make_env(work / "env_new", new_python, None, packages, new_req)
     return _run_pipeline(src, work, old_dir, new_dir, req, new_req, as_of, label,
                          old_python, new_python, old_py, new_py, envs.freeze(old_py), envs.freeze(new_py),
-                         seed, ncases, modules, write_kiro, log, sandbox, probe_file)
+                         seed, ncases, modules, write_kiro, log, sandbox, probe_a, probe_b, probe_counts)

@@ -70,3 +70,31 @@ def test_fetch_rejects_expansion_limit(monkeypatch, tmp_path):
     patch_github(monkeypatch, {"sha": "abc123", "commit": {"committer": {"date": "2020-01-02T00:00:00Z"}}}, archive_bytes(content=b"too large"))
     with pytest.raises(FetchError, match="expands"):
         fetch.fetch_repo("https://github.com/acme/project", tmp_path / "source")
+
+
+def test_fetch_rejects_duplicate_entries(monkeypatch, tmp_path):
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w") as archive:
+        archive.writestr("repo-main/same.txt", "one")
+        archive.writestr("repo-main/same.txt", "two")
+    patch_github(monkeypatch, {"sha": "abc123", "commit": {"committer": {"date": "2020-01-02T00:00:00Z"}}}, stream.getvalue())
+    with pytest.raises(FetchError, match="duplicate"):
+        fetch.fetch_repo("https://github.com/acme/project", tmp_path / "source")
+
+
+@pytest.mark.parametrize("name", ["repo-main/C:/escape.txt", r"repo-main/\\server\share.txt"])
+def test_fetch_rejects_windows_path_forms(monkeypatch, tmp_path, name):
+    patch_github(monkeypatch, {"sha": "abc123", "commit": {"committer": {"date": "2020-01-02T00:00:00Z"}}}, archive_bytes(name))
+    with pytest.raises(FetchError, match="unsafe path"):
+        fetch.fetch_repo("https://github.com/acme/project", tmp_path / "source")
+
+
+def test_tree_subdirectory_url_resolves_the_ref(monkeypatch, tmp_path):
+    seen = []
+    responses = [Response(json.dumps({"sha": "abc123", "commit": {"committer": {"date": "2020-01-02T00:00:00Z"}}}).encode()), Response(archive_bytes())]
+    def open_url(request, **kwargs):
+        seen.append(request.full_url)
+        return responses.pop(0)
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", open_url)
+    fetch.fetch_repo("https://github.com/acme/project/tree/main/src/lib", tmp_path / "source")
+    assert "/commits/main" in seen[0]

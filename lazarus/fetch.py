@@ -29,7 +29,8 @@ def fetch_repo(url: str, dest=None) -> tuple:
     ref = "HEAD"
     ref_match = re.search(r"/(?:tree|commit)/(.+)$", url.rstrip("/"))
     if ref_match:
-        ref = ref_match.group(1)
+        # GitHub tree/commit URLs may append a repository subdirectory.
+        ref = ref_match.group(1).split("/", 1)[0]
     api_url = f"https://api.github.com/repos/{owner}/{repo}/commits/{ref}"
     try:
         api_req = urllib.request.Request(api_url, headers={"User-Agent": "lazarus", "Accept": "application/vnd.github+json"})
@@ -54,6 +55,7 @@ def fetch_repo(url: str, dest=None) -> tuple:
         raise FetchError("Repository contains too many archive entries.")
     out = Path(dest or tempfile.mkdtemp(prefix="lz_src_"))
     expanded = 0
+    extracted = set()
     for info in z.infolist():
         rel = info.filename.split("/", 1)[-1]
         mode = (info.external_attr >> 16) & 0o170000
@@ -61,9 +63,14 @@ def fetch_repo(url: str, dest=None) -> tuple:
             raise FetchError("Repository archive contains a symlink.")
         if info.is_dir() or not rel or rel.startswith(".git/"):
             continue
+        if "\\" in rel or rel.startswith(("//", "\\\\")) or re.match(r"^[A-Za-z]:($|/)", rel):
+            raise FetchError("Repository archive contains an unsafe path.")
         rel_path = Path(*rel.split("/"))
         if rel_path.is_absolute() or ".." in rel_path.parts or len(rel_path.parts) > 20:
             raise FetchError("Repository archive contains an unsafe path.")
+        if str(rel_path) in extracted:
+            raise FetchError("Repository archive contains duplicate entries.")
+        extracted.add(str(rel_path))
         if info.file_size > 2_000_000:
             raise FetchError("Repository contains an oversized file.")
         expanded += info.file_size

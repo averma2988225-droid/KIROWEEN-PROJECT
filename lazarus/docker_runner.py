@@ -15,6 +15,9 @@ class DockerError(RuntimeError):
     pass
 
 
+BUILD_TIMEOUT = 1800
+
+
 @dataclass
 class DockerEnvironment:
     image: str
@@ -55,7 +58,12 @@ def build_environment(python: str, requirements: Path | None = None, packages=()
             f"RUN if [ -s /tmp/requirements.txt ]; then if [ -n '{cutoff}' ]; then uv pip install --system --exclude-newer '{cutoff}T00:00:00Z' -r /tmp/requirements.txt; else uv pip install --system -r /tmp/requirements.txt; fi; fi\n"
             "RUN useradd --uid 65532 --no-create-home --shell /usr/sbin/nologin lazarus\n"
         )
-        result = subprocess.run([docker, "build", "--tag", image, str(context_path)], capture_output=True, text=True, timeout=1800)
+        try:
+            result = subprocess.run([docker, "build", "--tag", image, "--force-rm", str(context_path)],
+                                    capture_output=True, text=True, timeout=BUILD_TIMEOUT)
+        except subprocess.TimeoutExpired as exc:
+            subprocess.run([docker, "image", "rm", "--force", image], capture_output=True, text=True, timeout=20)
+            raise DockerError(f"Docker image build timed out after {BUILD_TIMEOUT}s") from exc
         if result.returncode:
             raise DockerError(f"Docker image build failed: {result.stderr[-800:]}")
     return DockerEnvironment(image, python, requirements, tuple(packages), exclude_newer)

@@ -375,6 +375,10 @@ def _compare_value(old, new, config: CompareConfig, path=""):
         if any(status == "NEAR_MATCH" for status, _ in statuses):
             return "NEAR_MATCH", {"path": path}
         return "EXACT_MATCH", {}
+    if isinstance(old, set):
+        if old == new:
+            return "EXACT_MATCH", {}
+        return "VALUE_MISMATCH", {"path": path}
     return ("EXACT_MATCH", {}) if old == new else ("VALUE_MISMATCH", {"path": path})
 
 

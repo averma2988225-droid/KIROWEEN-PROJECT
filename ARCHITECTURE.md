@@ -7,7 +7,7 @@ See `docs/project-map.svg` for the picture. This file explains it.
  CALLERS      CLI (Typer)   |   MCP server   |   scripted agents (playbooks)   |   CI later
                  \              |                    /
  CORE         orchestrator -> baseline store -> differ -> verdict -> receipt
- (neutral)    counterexample loop, held-out probe sets, mutation check (later)
+ (neutral)    counterexample minimization, held-out probe sets, mutation check (later)
                  |  Adapter protocol (build_env, discover, generate_probes, run_probes, modernize)
  ADAPTERS     python (MVP)   |   javascript/ts (later)   |   java (later)
                  |                          |
@@ -23,14 +23,16 @@ Rule: **core never imports an adapter**. Adapters are loaded by name. This is wh
 5. `modernize`: deterministic codemods write to a working copy (never the original).
 6. `build_env(new)`, `run_probes(new)` -> `verify.jsonl`.
 7. `diff`: classify each probe as exact, near, different, or input_drift.
-8. Differences are classified and recorded; automated counterexample shrinking and held-out scoring are not currently enabled in the pipeline.
-9. The verdict is based on recorded comparable probes and explicitly reports coverage and limits; `receipt.json` and `receipt.md` are written.
+8. Differences are classified and JSON-compatible set-A counterexamples are minimized and recorded.
+9. An independent second seed is replayed as held-out set B, and the verdict is based on set B while set A remains diagnostic; `receipt.json` and `receipt.md` are written.
 
 ## Storage layout
 ```
 .lazarus/runs/<run-id>/
-  baseline.jsonl      header line + one Observation per probe (old world)
-  verify.jsonl        one Observation per probe (new world)
+  baseline.json       old-world observations
+  verify_before.json  new-world observations before codemods
+  verify_after.json   new-world observations after codemods
+  verify_heldout.json new-world held-out observations
   drift.jsonl         one DriftRecord per non-exact probe
   receipt.json        machine-readable proof
   receipt.md          human-readable proof

@@ -76,6 +76,11 @@ def test_float_edges_and_large_integers_remain_distinct():
     assert diff({"m.f": [case("huge", {"ok": huge})]}, {"m.f": [case("huge", {"ok": huge + 1})]}).different == 1
 
 
+def test_nested_sets_are_compared_without_normalizing_them_away():
+    assert diff({"m.f": [case("same", {"ok": {1, 2}})]}, {"m.f": [case("same", {"ok": {2, 1}})]}).exact == 1
+    assert diff({"m.f": [case("changed", {"ok": {1, 2}})]}, {"m.f": [case("changed", {"ok": {1, 3}})]}).different == 1
+
+
 def test_strict_mode_promotes_near_match_to_difference():
     from lazarus.oracle import CompareConfig
 

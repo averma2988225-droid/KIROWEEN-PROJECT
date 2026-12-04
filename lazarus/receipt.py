@@ -53,6 +53,8 @@ class Receipt:
     new_packages: dict = field(default_factory=dict)
     before: dict = field(default_factory=dict)   # behavior diff before codemods (the red state)
     after: dict = field(default_factory=dict)    # behavior diff after codemods (the green state)
+    heldout: dict = field(default_factory=dict)
+    counterexamples: list = field(default_factory=list)
     changes: list = field(default_factory=list)  # [{file, rule_id, line, before, after}]
     advice: list = field(default_factory=list)   # [{file, rule_id, line, message}]
     vulns_old: int | None = None
@@ -61,13 +63,13 @@ class Receipt:
 
     @property
     def verdict(self) -> str:
-        return verdict(self.after)
+        return verdict(self.heldout or self.after)
 
     def to_dict(self) -> dict:
         d = self.__dict__.copy()
         d["verdict"] = self.verdict
-        d["verdict_reasons"] = verdict_details(self.after)[1]
-        d["counts"] = self._counts(self.after)
+        d["verdict_reasons"] = verdict_details(self.heldout or self.after)[1]
+        d["counts"] = self._counts(self.heldout or self.after)
         d["coverage"] = self.coverage
         d["source"] = self.source
         d["environments"] = self.environments
@@ -85,6 +87,7 @@ class Receipt:
 
     def to_markdown(self) -> str:
         b, a = self.before, self.after
+        scored = self.heldout or a
         fmt = lambda x: "n/a" if x is None else x
         o = [f"# Revival Receipt: {self.repo}", "", f"**Verdict: {self.verdict}**  (behavior match after revival: {fmt(a.get('score'))}%)", "",
              "| | Old world | New world |", "|---|---|---|",
@@ -96,13 +99,17 @@ class Receipt:
              f"- Before revival: {fmt(b.get('score'))}% match ({b.get('compared', 0)} valid calls, {b.get('exact', 0)} exact, {b.get('near', 0)} near, {b.get('different', 0)} different)",
              f"- After revival:  {fmt(a.get('score'))}% match ({a.get('compared', 0)} valid calls, {a.get('exact', 0)} exact, {a.get('near', 0)} near, {a.get('different', 0)} different)",
              f"- Invalid/input drift: {a.get('invalid', 0)}; missing functions: {a.get('missing_functions', 0)}; new functions: {a.get('new_functions', 0)}",
-             f"- Verdict basis: {', '.join(verdict_details(a)[1])}"]
+             f"- Held-out score: {fmt(scored.get('score'))}% match ({scored.get('compared', 0)} valid calls)",
+             f"- Verdict basis: {', '.join(verdict_details(scored)[1])}"]
         if self.coverage:
             o += [f"- Coverage: {self.coverage}"]
         if self.source:
             o += [f"- Source provenance: {self.source}"]
         if self.environments:
             o += [f"- Environment provenance: {self.environments}"]
+        if self.counterexamples:
+            o += ["", "## Minimized counterexamples"]
+            o += [f"- `{x['func']}`: `{x['minimized']}` ({x['kind']})" for x in self.counterexamples]
         if a.get("mismatches"):
             o += ["", "### Remaining mismatches (first 10)"]
             o += [f"- `{m['func']}` {m['kind']}: old={m['old']} new={m['new']}" for m in a["mismatches"][:10]]

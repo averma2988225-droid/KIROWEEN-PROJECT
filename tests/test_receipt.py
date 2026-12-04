@@ -29,3 +29,17 @@ def test_receipt_preserves_probe_configuration_and_coverage():
     data = receipt.to_dict()
     assert data["probe_config"] == {"seed": 7, "cases": 4}
     assert data["coverage"]["old"]["skipped"] == []
+
+
+def test_verdict_uses_independent_heldout_results():
+    receipt = Receipt("demo", "2020-01-01", "3.8", "3.12",
+                      after={"compared": 3, "exact": 3, "different": 0},
+                      heldout={"compared": 3, "exact": 2, "different": 1})
+    assert receipt.verdict == "FAILED"
+    assert receipt.to_dict()["counts"]["different"] == 1
+
+
+def test_receipt_serializes_counterexamples():
+    receipt = Receipt("demo", "2020-01-01", "3.8", "3.12",
+                      counterexamples=[{"func": "m.f", "minimized": [0], "kind": "VALUE_MISMATCH"}])
+    assert receipt.to_dict()["counterexamples"][0]["minimized"] == [0]

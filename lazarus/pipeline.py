@@ -1,10 +1,10 @@
 """revive(): old world -> baseline; new world -> red; codemods -> green; receipt."""
 from __future__ import annotations
-import json
 import shutil
 import subprocess
 import tempfile
 import hashlib
+import json
 from pathlib import Path
 
 from . import envs, oracle
@@ -13,6 +13,7 @@ from .docker_runner import managed_environment
 from .fetch import fetch_repo
 from .kiro_pack import write_pack
 from .receipt import Receipt
+from .shrink import minimize
 from .sandbox import validate
 from .vuln import osv_count
 
@@ -69,9 +70,14 @@ def _run_pipeline(src, work, old_dir, new_dir, req, new_req, as_of, label, old_p
     baseline = oracle.run_driver(old_runner, old_dir, seed, ncases, modules, sandbox=sandbox,
                                  docker_environment=old_runner if sandbox == "docker" else None,
                                  probe_file=probe_file)
+    heldout_baseline = oracle.run_driver(old_runner, old_dir, seed + 1, ncases, modules, sandbox=sandbox,
+                                         docker_environment=old_runner if sandbox == "docker" else None,
+                                         probe_file=probe_file)
+    (work / "baseline.json").write_text(json.dumps(baseline, indent=2, default=str))
+    (work / "baseline_heldout.json").write_text(json.dumps(heldout_baseline, indent=2, default=str))
     r = Receipt(repo=label, as_of=as_of, old_python=old_python, new_python=new_python,
                 old_packages=old_packages, new_packages=new_packages,
-                probe_config={"seed": seed, "cases": ncases, "modules": list(modules)})
+                probe_config={"set_a_seed": seed, "set_b_seed": seed + 1, "cases": ncases, "modules": list(modules)})
     r.source = source_metadata(str(src), label)
     if sandbox == "docker":
         r.environments = {
@@ -87,16 +93,50 @@ def _run_pipeline(src, work, old_dir, new_dir, req, new_req, as_of, label, old_p
     if not baseline:
         r.notes.append("No public functions were discovered; nothing could be verified.")
     log("[4/5] Running the same calls in the new world (before fixes)")
-    r.before = oracle.diff(baseline, oracle.run_driver(new_runner, new_dir, seed, ncases, modules, sandbox=sandbox,
-                                                       docker_environment=new_runner if sandbox == "docker" else None,
-                                                       probe_file=probe_file)).to_dict()
+    verify_before = oracle.run_driver(new_runner, new_dir, seed, ncases, modules, sandbox=sandbox,
+                                      docker_environment=new_runner if sandbox == "docker" else None,
+                                      probe_file=probe_file)
+    (work / "verify_before.json").write_text(json.dumps(verify_before, indent=2, default=str))
+    r.before = oracle.diff(baseline, verify_before).to_dict()
     log("[5/5] Applying deterministic fixes and re-verifying")
     changes, advice = modernize_dir(new_dir)
     r.changes = [{"file": f, "rule_id": c.rule_id, "line": c.line, "before": c.before, "after": c.after} for f, cs in changes.items() for c in cs]
     r.advice = [{"file": f, "rule_id": a.rule_id, "line": a.line, "message": a.message} for f, As in advice.items() for a in As]
-    r.after = oracle.diff(baseline, oracle.run_driver(new_runner, new_dir, seed, ncases, modules, sandbox=sandbox,
-                                                      docker_environment=new_runner if sandbox == "docker" else None,
-                                                      probe_file=probe_file)).to_dict()
+    verify_after = oracle.run_driver(new_runner, new_dir, seed, ncases, modules, sandbox=sandbox,
+                                     docker_environment=new_runner if sandbox == "docker" else None,
+                                     probe_file=probe_file)
+    verify_heldout = oracle.run_driver(new_runner, new_dir, seed + 1, ncases, modules, sandbox=sandbox,
+                                       docker_environment=new_runner if sandbox == "docker" else None,
+                                       probe_file=probe_file)
+    (work / "verify_after.json").write_text(json.dumps(verify_after, indent=2, default=str))
+    (work / "verify_heldout.json").write_text(json.dumps(verify_heldout, indent=2, default=str))
+    r.after = oracle.diff(baseline, verify_after).to_dict()
+    r.heldout = oracle.diff(heldout_baseline, verify_heldout).to_dict()
+    for mismatch in r.after.get("mismatches", []):
+        if mismatch.get("kind") not in {"VALUE_MISMATCH", "EXCEPTION_MISMATCH"}:
+            continue
+        try:
+            encoded = json.loads(mismatch["args"])
+            if not isinstance(encoded, list) or len(encoded) != 2:
+                continue
+            args, kwargs = encoded
+            def still_fails(candidate):
+                candidate_file = work / "counterexample.jsonl"
+                candidate_file.write_text(json.dumps({"target": mismatch["func"], "case_id": "shrink",
+                                                       "args": candidate, "kwargs": kwargs}) + "\n")
+                left = oracle.run_driver(old_runner, old_dir, seed, 1, modules, sandbox=sandbox,
+                                         docker_environment=old_runner if sandbox == "docker" else None,
+                                         probe_file=candidate_file)
+                right = oracle.run_driver(new_runner, new_dir, seed, 1, modules, sandbox=sandbox,
+                                          docker_environment=new_runner if sandbox == "docker" else None,
+                                          probe_file=candidate_file)
+                return oracle.diff(left, right).different > 0
+            minimized = minimize(args, still_fails)
+            r.counterexamples.append({"func": mismatch["func"], "original": args,
+                                      "minimized": minimized, "kind": mismatch["kind"],
+                                      "seed": seed})
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            continue
     r.coverage = r.after.get("coverage", {})
     r.vulns_old, r.vulns_new = osv_count(r.old_packages), osv_count(r.new_packages)
     if r.vulns_old is None:

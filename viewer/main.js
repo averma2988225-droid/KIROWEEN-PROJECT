@@ -1065,7 +1065,7 @@ class TestLegacyMath(unittest.TestCase):
     if (!['UNVERIFIED', 'VERIFIED', 'VERIFIED_NEAR', 'PARTIAL', 'FAILED'].includes(json.verdict)) {
       throw new Error(`Unsupported verdict: ${json.verdict}`);
     }
-    const result = json.after;
+    const result = json.heldout || json.after;
     const counts = {
       total: (result.compared || 0) + (result.invalid || 0),
       exact: result.exact || 0,

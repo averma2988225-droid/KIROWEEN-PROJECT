@@ -3,7 +3,7 @@
 Build exactly this. Anything not listed here is out of scope until the owners add it. Context is in `CONTEXT.md`, structure in `ARCHITECTURE.md`, schedule in `PLAN.md`.
 
 ## 1. MVP scope
-**In:** pure-Python functions as the probed surface; old/new environments via uv or Docker; deterministic AST codemods; explicit comparison statuses; coverage-aware Revival Receipt; CLI; MCP server; static receipt viewer. Held-out probe sets and automated counterexample shrinking remain planned until the pipeline stores and executes them independently.
+**In:** pure-Python functions as the probed surface; old/new environments via uv or Docker; deterministic AST codemods; explicit comparison statuses; independent held-out probe set B; deterministic JSON-compatible counterexample minimization; coverage-aware Revival Receipt; CLI; MCP server; static receipt viewer.
 **Out (for now):** classes and methods (add only if the real-repo census demands), C extensions, other languages, hosted service, user accounts, a full web app, AI patch generation beyond the optional gated hook, formal verification.
 
 ## 2. Interfaces
@@ -65,7 +65,7 @@ class Adapter(Protocol):
 - **different:** values differ, one world raises and the other does not, or exception types differ.
 - **input_drift:** the two worlds generated different inputs for the same probe id; excluded and reported.
 - Exceptions compare by type name only (messages change between versions).
-- **Verdicts** (computed on reported comparable probes): `VERIFIED` (different = 0, near = 0), `VERIFIED_NEAR` (different = 0, near > 0), `PARTIAL` (valid matches with limited evidence), `FAILED` (different > 0), `UNVERIFIED` (too few valid probes or an environment/baseline failure; always with reasons).
+- **Verdicts** (computed on independent held-out set B): `VERIFIED` (different = 0, near = 0), `VERIFIED_NEAR` (different = 0, near > 0), `PARTIAL` (valid matches with limited evidence), `FAILED` (different > 0), `UNVERIFIED` (too few valid probes or an environment/baseline failure; always with reasons).
 - Demo fact: the `sum([0.1]*10)` drift is `near` (relative diff ~1e-16): flagged by default, a regression under `--strict`.
 
 ## 5. Probe generation (Python adapter)

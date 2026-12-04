@@ -18,6 +18,8 @@ def main(argv=None) -> int:
     r.add_argument("--workdir")
     r.add_argument("--cases", type=int, default=12)
     r.add_argument("--json", action="store_true")
+    r.add_argument("--sandbox", choices=("docker", "process"), default="process",
+                   help="execution boundary; process is only for trusted local fixtures")
     c = sub.add_parser("census", help="Experiment 1: run test suites of many repos on modern Python")
     c.add_argument("repos", help="file with one repo URL or path per line")
     c.add_argument("--out", default="benchmarks/census.md")
@@ -37,9 +39,10 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "revive":
         from .pipeline import revive
-        rec = revive(a.target, a.old_python, a.new_python, a.as_of, a.packages, a.workdir, ncases=a.cases)
+        rec = revive(a.target, a.old_python, a.new_python, a.as_of, a.packages, a.workdir,
+                     ncases=a.cases, sandbox=a.sandbox)
         print(rec.to_json() if a.json else rec.to_markdown())
-        return 0 if rec.verdict in ("REVIVED", "PARTIAL") else 1
+        return 0 if rec.verdict in ("VERIFIED", "VERIFIED_NEAR", "PARTIAL") else 1
     if a.cmd == "census":
         from .census import census, to_markdown
         targets = [ln.strip() for ln in Path(a.repos).read_text().splitlines() if ln.strip() and not ln.startswith("#")]

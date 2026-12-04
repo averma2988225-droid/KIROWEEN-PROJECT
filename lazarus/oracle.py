@@ -7,6 +7,7 @@ import tempfile
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from .sandbox import SandboxError
 
 MARK = "@@LAZARUS@@"
 
@@ -134,14 +135,18 @@ for name in (explicit or discover()):
                 out = {"exc": type(e).__name__}
             finally:
                 signal.alarm(0)
-            cases.append({"args": aj, "out": out})
+            cases.append({"case_id": str(len(cases)), "args": aj, "out": out})
         results[name + "." + fname] = cases
 print("@@LAZARUS@@" + json.dumps(results, default=str))
 '''
 
 
-def run_driver(py, root, seed: int = 1, ncases: int = 12, modules=(), timeout: int = 300) -> dict:
+def run_driver(py, root, seed: int = 1, ncases: int = 12, modules=(), timeout: int = 300, sandbox="process") -> dict:
     """Execute the driver in env `py` against source tree `root`. Returns {func: [case,...]}."""
+    if sandbox == "docker":
+        raise SandboxError("Docker execution is not available for host-created virtual environments; refusing unsafe fallback")
+    if sandbox != "process":
+        raise SandboxError(f"unknown sandbox mode: {sandbox}")
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "lz_driver.py"
         f.write_text(DRIVER)
@@ -171,7 +176,14 @@ def _eq(a, b) -> bool:
 class Behavior:
     compared: int = 0
     equal: int = 0
+    exact: int = 0
+    near: int = 0
+    different: int = 0
     input_drift: int = 0
+    invalid: int = 0
+    execution_errors: int = 0
+    missing_functions: int = 0
+    new_functions: int = 0
     mismatches: list = field(default_factory=list)
 
     @property
@@ -182,12 +194,39 @@ class Behavior:
         return dict(Counter(m["kind"] for m in self.mismatches))
 
     def to_dict(self) -> dict:
-        return {"compared": self.compared, "equal": self.equal, "input_drift": self.input_drift,
-                "score": self.score, "kinds": self.kinds(), "mismatches": self.mismatches[:50]}
+        return {
+            "compared": self.compared,
+            "equal": self.equal,
+            "exact": self.exact,
+            "near": self.near,
+            "different": self.different,
+            "input_drift": self.input_drift,
+            "invalid": self.invalid,
+            "execution_errors": self.execution_errors,
+            "missing_functions": self.missing_functions,
+            "new_functions": self.new_functions,
+            "score": self.score,
+            "kinds": self.kinds(),
+            "mismatches": self.mismatches[:50],
+        }
+
+
+def _case_id(case, index):
+    return str(case.get("case_id", index))
+
+
+def _outcome(old, new):
+    if "ok" in old and "ok" in new:
+        if _eq(old["ok"], new["ok"]):
+            return "EXACT_MATCH" if old["ok"] == new["ok"] else "NEAR_MATCH"
+        return "VALUE_MISMATCH"
+    if "exc" in old and "exc" in new:
+        return "EXACT_MATCH" if old == new else "EXCEPTION_MISMATCH"
+    return "EXECUTION_ERROR"
 
 
 def diff(old: dict, new: dict) -> Behavior:
-    """Compare behavior case by case. Exceptions compare by type name."""
+    """Compare complete function and case sets without silently dropping results."""
     b = Behavior()
     for key in sorted(set(old) | set(new)):
         o, n = old.get(key), new.get(key)
@@ -200,32 +239,49 @@ def diff(old: dict, new: dict) -> Behavior:
                 kind = None
             b.compared += 1
             if kind:
+                b.different += 1
                 b.mismatches.append({"func": key, "args": "", "kind": kind, "old": o and o[0]["out"], "new": n and n[0]["out"]})
             else:
+                b.exact += 1
                 b.equal += 1
             continue
         if o is None:
+            b.new_functions += 1
+            b.different += 1
+            b.mismatches.append({"func": key, "args": "", "kind": "new_function", "old": "absent", "new": "present"})
             continue
         if n is None:
-            b.compared += 1
+            b.missing_functions += 1
+            b.different += 1
             b.mismatches.append({"func": key, "args": "", "kind": "missing_in_new", "old": "present", "new": "absent"})
             continue
-        for co, cn in zip(o, n):
-            if co["args"] != cn["args"]:
+
+        old_cases = {_case_id(case, i): case for i, case in enumerate(o)}
+        new_cases = {_case_id(case, i): case for i, case in enumerate(n)}
+        for case_id in sorted(set(old_cases) | set(new_cases)):
+            co, cn = old_cases.get(case_id), new_cases.get(case_id)
+            if co is None or cn is None:
+                b.invalid += 1
                 b.input_drift += 1
+                b.mismatches.append({"func": key, "case_id": case_id, "args": "", "kind": "INVALID_CASE", "old": co, "new": cn})
+                continue
+            if co["args"] != cn["args"]:
+                b.invalid += 1
+                b.input_drift += 1
+                b.mismatches.append({"func": key, "case_id": case_id, "args": co["args"][:200], "kind": "INPUT_DRIFT", "old": co["args"], "new": cn["args"]})
                 continue
             b.compared += 1
             ro, rn = co["out"], cn["out"]
-            if "ok" in ro and "ok" in rn:
-                same, kind = _eq(ro["ok"], rn["ok"]), "changed"
-            elif "exc" in ro and "exc" in rn:
-                same, kind = ro["exc"] == rn["exc"], "changed"
-            elif "ok" in ro:
-                same, kind = False, "new_crash"
-            else:
-                same, kind = False, "fixed"
-            if same:
+            status = _outcome(ro, rn)
+            if status == "EXACT_MATCH":
+                b.exact += 1
+                b.equal += 1
+            elif status == "NEAR_MATCH":
+                b.near += 1
                 b.equal += 1
             else:
-                b.mismatches.append({"func": key, "args": co["args"][:200], "kind": kind, "old": ro, "new": rn})
+                b.different += 1
+                if status == "EXECUTION_ERROR":
+                    b.execution_errors += 1
+                b.mismatches.append({"func": key, "case_id": case_id, "args": co["args"][:200], "kind": status, "old": ro, "new": rn})
     return b

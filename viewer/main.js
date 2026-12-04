@@ -360,6 +360,8 @@
     }
   };
 
+  Object.values(DEMO_RUNS).forEach(run => { run.isDemo = true; });
+
   // State
   let currentRunKey = 'driftlib';
   let currentRunData = DEMO_RUNS.driftlib;
@@ -411,7 +413,7 @@
 
     metaRunId.textContent = data.id;
     metaTimestamp.textContent = data.timestamp;
-    metaTargetRepo.textContent = data.target;
+    metaTargetRepo.textContent = data.isDemo ? `DEMO · ${data.target}` : data.target;
 
     heroVerdict.textContent = data.verdict;
     verdictPill.textContent = data.verdict;
@@ -1056,6 +1058,46 @@ class TestLegacyMath(unittest.TestCase):
   });
 
   // Custom File Uploader
+  function adaptReceipt(json) {
+    if (json.schema_version !== 1 || !json.repo || !json.verdict || !json.after) {
+      throw new Error('Unsupported or incomplete receipt: schema_version, repo, verdict, and after are required');
+    }
+    const result = json.after;
+    const counts = {
+      total: (result.compared || 0) + (result.invalid || 0),
+      exact: result.exact || 0,
+      near: result.near || 0,
+      different: result.different || 0,
+      skipped: result.invalid || 0,
+      heldout_match: result.score == null ? 'n/a' : `${result.score}%`
+    };
+    return {
+      id: `receipt-${Date.now()}`,
+      target: json.repo,
+      timestamp: json.created || new Date().toISOString(),
+      verdict: json.verdict,
+      summary: `Backend receipt: ${counts.exact} exact, ${counts.near} near, ${counts.different} different, ${counts.skipped} invalid/skipped cases.`,
+      counts,
+      env: {
+        old: { python: json.old_python, as_of: json.as_of, packages: Object.keys(json.old_packages || {}).join(', ') },
+        new: { python: json.new_python, as_of: 'current', packages: Object.keys(json.new_packages || {}).join(', ') },
+        root_hash: json.source?.archive_sha256 || 'not recorded'
+      },
+      probes: (result.mismatches || []).map((m, i) => ({
+        id: m.case_id || `mismatch-${i + 1}`,
+        target: m.func,
+        args: m.args || '',
+        old: JSON.stringify(m.old),
+        new: JSON.stringify(m.new),
+        status: String(m.kind || '').toLowerCase(),
+        note: m.kind
+      })),
+      breakages: json.advice || [],
+      codemods: json.changes || [],
+      counterexamples: json.counterexamples || []
+    };
+  }
+
   fileInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1064,20 +1106,7 @@ class TestLegacyMath(unittest.TestCase):
     reader.onload = (evt) => {
       try {
         const json = JSON.parse(evt.target.result);
-        const normalized = {
-          id: json.id || `uploaded-${Date.now()}`,
-          target: json.target || file.name,
-          timestamp: json.created || new Date().toISOString(),
-          verdict: json.verdict || "VERIFIED",
-          summary: json.summary || `Custom receipt loaded from ${file.name}`,
-          counts: json.counts || { total: 0, exact: 0, near: 0, different: 0, skipped: 0, heldout_match: "100%" },
-          env: json.env || { old: { python: "3.8", as_of: "custom" }, new: { python: "3.12", as_of: "current" }, root_hash: "custom" },
-          probes: json.probes || [],
-          breakages: json.breakages || [],
-          codemods: json.codemods || json.changes || [],
-          counterexamples: json.counterexamples || []
-        };
-        updateRunUI(normalized);
+        updateRunUI(adaptReceipt(json));
       } catch (err) {
         alert("Failed to parse JSON file: " + err.message);
       }

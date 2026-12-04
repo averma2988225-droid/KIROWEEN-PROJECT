@@ -17,9 +17,9 @@ def scan_breakages(path: str = ".") -> str:
 
 
 @mcp.tool()
-def revive_repo(target: str, old_python: str = "3.8", new_python: str = "3.12", as_of: str = "", packages: list[str] = []) -> str:
+def revive_repo(target: str, old_python: str = "3.8", new_python: str = "3.12", as_of: str = "", packages: list[str] = [], sandbox: str = "docker") -> str:
     """Revive a repo and verify behavior against its original-era environment. Returns the Revival Receipt (markdown)."""
-    return revive(target, old_python, new_python, as_of or None, packages, log=lambda *_: None).to_markdown()
+    return revive(target, old_python, new_python, as_of or None, packages, log=lambda *_: None, sandbox=sandbox).to_markdown()
 
 
 @mcp.tool()

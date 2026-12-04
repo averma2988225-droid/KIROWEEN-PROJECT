@@ -3,6 +3,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import sys
+import platform
 from pathlib import Path
 
 
@@ -28,11 +29,15 @@ def to_cutoff(as_of: str) -> str:
 def make_env(dest, python: str, exclude_newer: str | None = None, packages=(), requirements=None, timeout=900) -> Path:
     """Create a venv with `python`; install packages as they existed at `exclude_newer`."""
     uv, dest = _uv(), Path(dest)
-    run(uv + ["python", "install", python], timeout=timeout)  # best effort
+    rc, _, err = run(uv + ["python", "install", python], timeout=timeout)
+    if rc:
+        raise EnvError(f"could not install Python {python}: {err.strip()[-300:]}")
     rc, _, err = run(uv + ["venv", "-q", "--python", python, str(dest)], timeout=timeout)
     if rc:
         raise EnvError(f"could not create Python {python} env: {err.strip()[-300:]}")
-    py = dest / "bin" / "python"
+    py = dest / (Path("Scripts") / "python.exe" if platform.system() == "Windows" else Path("bin") / "python")
+    if not py.exists():
+        raise EnvError(f"created environment has no interpreter at {py}")
     cmd = uv + ["pip", "install", "-q", "--python", str(py)]
     if exclude_newer:
         cmd += ["--exclude-newer", to_cutoff(exclude_newer)]

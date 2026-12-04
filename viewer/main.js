@@ -239,14 +239,14 @@
       timestamp: "2026-11-19 14:11:00 UTC",
       verdict: "VERIFIED_NEAR",
       reason: null,
-      summary: "Behavior matches baseline across 120 generated calls. Float tolerance drift was detected on sum([0.1]*10) and explicitly flagged rather than silently ignored. Set B held-out probes confirm stability.",
+      summary: "Behavior matches the reported generated calls. Float tolerance drift was detected on sum([0.1]*10) and explicitly flagged. Held-out scoring is unavailable in this pipeline.",
       counts: {
         total: 120,
         exact: 112,
         near: 8,
         different: 0,
         skipped: 4,
-        heldout_match: "100%"
+        heldout_match: "unavailable"
       },
       env: {
         old: { python: "3.8.20", as_of: "2020-01-01", packages: "numpy 1.18.0" },
@@ -295,7 +295,7 @@
         near: 0,
         different: 0,
         skipped: 2,
-        heldout_match: "100%"
+        heldout_match: "unavailable"
       },
       env: {
         old: { python: "3.8.18", as_of: "2019-11-04", packages: "numpy 1.17.4" },
@@ -323,14 +323,14 @@
       timestamp: "2026-11-19 12:20:00 UTC",
       verdict: "REGRESSION",
       reason: "DIVERGENT_BEHAVIOR_DETECTED",
-      summary: "Honest Failure Demonstration: Modernized code produced diverging outputs on Set B held-out probe p-99. Lazarus rejected the patch rather than faking a pass.",
+      summary: "Honest Failure Demonstration: Modernized code produced diverging outputs on a reported probe. Lazarus rejected the patch rather than faking a pass.",
       counts: {
         total: 64,
         exact: 61,
         near: 0,
         different: 3,
         skipped: 0,
-        heldout_match: "95.3%"
+        heldout_match: "unavailable"
       },
       env: {
         old: { python: "3.7.17", as_of: "2018-05-12", packages: "scipy 1.1.0" },
@@ -498,14 +498,14 @@
           <tbody>
             ${currentRunData.probes.map(p => `
               <tr>
-                <td><code>${p.id}</code></td>
-                <td><strong>${p.target}</strong></td>
-                <td><code>${p.args}</code></td>
-                <td><code>${p.old}</code></td>
-                <td><code>${p.new}</code></td>
+                <td><code>${escapeHtml(p.id)}</code></td>
+                <td><strong>${escapeHtml(p.target)}</strong></td>
+                <td><code>${escapeHtml(p.args)}</code></td>
+                <td><code>${escapeHtml(p.old)}</code></td>
+                <td><code>${escapeHtml(p.new)}</code></td>
                 <td>
                   <span class="${p.status === 'exact' ? 'badge-exact' : p.status === 'near' ? 'badge-drift' : 'badge-diff'}">
-                    ${p.status.toUpperCase()}
+                    ${escapeHtml(p.status.toUpperCase())}
                   </span>
                 </td>
               </tr>
@@ -536,20 +536,20 @@
       ` : drifts.map(d => `
         <div class="diff-highlight-card">
           <div class="diff-header-row">
-            <span class="diff-title">Probe ${d.id}: <code>${d.target}</code></span>
-            <span class="${d.status === 'near' ? 'badge-drift' : 'badge-diff'}">${d.status.toUpperCase()}</span>
+            <span class="diff-title">Probe ${escapeHtml(d.id)}: <code>${escapeHtml(d.target)}</code></span>
+            <span class="${d.status === 'near' ? 'badge-drift' : 'badge-diff'}">${escapeHtml(d.status.toUpperCase())}</span>
           </div>
           <div style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.6rem;">
-            Arguments: <code>${d.args}</code> &bull; Observation: ${d.note}
+            Arguments: <code>${escapeHtml(d.args)}</code> &bull; Observation: ${escapeHtml(d.note)}
           </div>
           <div class="code-comparison-grid">
             <div class="code-pane ${d.status === 'near' ? 'warn' : 'old'}">
               <div class="code-pane-title">OLD ERA: PYTHON ${currentRunData.env.old.python}</div>
-              <code>${d.old}</code>
+              <code>${escapeHtml(d.old)}</code>
             </div>
             <div class="code-pane ${d.status === 'near' ? 'warn' : 'new'}">
               <div class="code-pane-title">MODERN: PYTHON ${currentRunData.env.new.python}</div>
-              <code>${d.new}</code>
+              <code>${escapeHtml(d.new)}</code>
             </div>
           </div>
         </div>
@@ -580,9 +580,9 @@
           <tbody>
             ${(currentRunData.breakages || []).map(b => `
               <tr>
-                <td><code>${b.code}</code></td>
-                <td><code>${b.file}</code></td>
-                <td>${b.issue}</td>
+                <td><code>${escapeHtml(b.code)}</code></td>
+                <td><code>${escapeHtml(b.file)}</code></td>
+                <td>${escapeHtml(b.issue)}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -605,8 +605,8 @@
       ${(currentRunData.codemods || []).map(c => `
         <div class="diff-highlight-card">
           <div class="diff-header-row">
-            <span class="diff-title"><code>${c.file}</code> (Line ${c.line})</span>
-            <span class="tag-verified">${c.rule}</span>
+            <span class="diff-title"><code>${escapeHtml(c.file)}</code> (Line ${c.line})</span>
+            <span class="tag-verified">${escapeHtml(c.rule)}</span>
           </div>
           <div class="code-comparison-grid">
             <div class="code-pane old">
@@ -641,14 +641,14 @@
       ` : (currentRunData.counterexamples || []).map(cx => `
         <div class="diff-highlight-card">
           <div class="diff-header-row">
-            <span class="diff-title">Target: <code>${cx.target}</code> (Round ${cx.round})</span>
-            <span class="tag-near">${cx.status}</span>
+            <span class="diff-title">Target: <code>${escapeHtml(cx.target)}</code> (Round ${cx.round})</span>
+            <span class="tag-near">${escapeHtml(cx.status)}</span>
           </div>
           <div style="font-size: 0.82rem; margin: 0.5rem 0; color: var(--text-secondary);">
-            Minimal Reproducing Input: <code>${cx.shrunk_minimal}</code>
+            Minimal Reproducing Input: <code>${escapeHtml(cx.shrunk_minimal)}</code>
           </div>
           <div style="font-size: 0.78rem; color: var(--text-dim);">
-            Resolution: ${cx.resolution}
+            Resolution: ${escapeHtml(cx.resolution)}
           </div>
         </div>
       `).join('')}
@@ -932,7 +932,7 @@ class TestLegacyMath(unittest.TestCase):
         near: nearCount,
         different: diffCount,
         skipped: 0,
-        heldout_match: diffCount === 0 ? "100%" : "91.2%"
+        heldout_match: "unavailable"
       },
       env: {
         old: { python: oldPy, as_of: "2020-01-01", packages: "original-era dependencies" },
@@ -1034,7 +1034,7 @@ class TestLegacyMath(unittest.TestCase):
   }
 
   function escapeHtml(str) {
-    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   // Navigation handlers
@@ -1061,6 +1061,9 @@ class TestLegacyMath(unittest.TestCase):
   function adaptReceipt(json) {
     if (json.schema_version !== 1 || !json.repo || !json.verdict || !json.after) {
       throw new Error('Unsupported or incomplete receipt: schema_version, repo, verdict, and after are required');
+    }
+    if (!['UNVERIFIED', 'VERIFIED', 'VERIFIED_NEAR', 'PARTIAL', 'FAILED'].includes(json.verdict)) {
+      throw new Error(`Unsupported verdict: ${json.verdict}`);
     }
     const result = json.after;
     const counts = {

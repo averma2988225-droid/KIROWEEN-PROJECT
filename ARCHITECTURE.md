@@ -23,8 +23,8 @@ Rule: **core never imports an adapter**. Adapters are loaded by name. This is wh
 5. `modernize`: deterministic codemods write to a working copy (never the original).
 6. `build_env(new)`, `run_probes(new)` -> `verify.jsonl`.
 7. `diff`: classify each probe as exact, near, different, or input_drift.
-8. If `different` on set A: counterexample loop (shrink the failing input, add neighbors, re-run), then repair attempt, then verify again, up to N rounds.
-9. `verdict` on **set B** only; `receipt.json` and `receipt.md` written; `.kiro/` pack generated for the revived tree.
+8. Differences are classified and recorded; automated counterexample shrinking and held-out scoring are not currently enabled in the pipeline.
+9. The verdict is based on recorded comparable probes and explicitly reports coverage and limits; `receipt.json` and `receipt.md` are written.
 
 ## Storage layout
 ```
@@ -40,8 +40,8 @@ Rule: **core never imports an adapter**. Adapters are loaded by name. This is wh
 Run ids are timestamp plus short hash. Nothing outside `.lazarus/` is written unless the user passes `--apply`.
 
 ## Trust boundaries
-- Running a repo executes its code. The driver blocks network, skips functions whose names suggest side effects, uses a temp working directory and timeouts. This is **not** a full sandbox; `--sandbox docker` runs the driver in a container (optional). The README and receipt state this limit.
-- AI output is never trusted: it can propose a patch, but only a passing verify on probe set B accepts it.
+- Running a repo executes its code. Remote targets require Docker; the Docker runner uses a read-only source mount, no network, non-root execution, dropped capabilities, resource limits, and cleanup. Trusted local fixtures may explicitly use process mode. Docker integration is fail-closed when the daemon is unavailable.
+- AI output is never trusted; the current pipeline has no AI patch-generation path.
 - Receipts always list limits (skipped functions, input drift, near-equal counts).
 
 ## Environment caching

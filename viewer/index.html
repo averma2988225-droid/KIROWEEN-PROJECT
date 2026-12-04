@@ -145,7 +145,7 @@
         </div>
 
         <p class="hero-description" id="hero-description">
-          Behavior matches baseline across 120 generated calls. Float tolerance drift was detected and explicitly flagged rather than silently ignored. Set B held-out probes confirm stability.
+          Behavior matches the reported generated calls. Float tolerance drift was detected and explicitly flagged. Held-out scoring is unavailable in this pipeline.
         </p>
 
         <!-- Action CTAs -->
@@ -188,9 +188,9 @@
           <div class="metric-sub">Zero divergence on Set B</div>
         </div>
         <div class="metric-card">
-          <div class="metric-header">HELD-OUT SET B</div>
-          <div class="metric-value text-spectral" id="stat-heldout">100%</div>
-          <div class="metric-sub">Blind scoring oracle</div>
+            <div class="metric-header">HELD-OUT SET B</div>
+            <div class="metric-value text-spectral" id="stat-heldout">n/a</div>
+            <div class="metric-sub">Not available in this pipeline</div>
         </div>
       </div>
 
@@ -232,7 +232,7 @@
             <strong>3-Bucket Difference:</strong> Exact, Near (float drift explicitly flagged), and Different. Near is never silently swept under the rug.
           </div>
           <div class="point-item">
-            <strong>Blind Scoring:</strong> Set A guides repairs; held-out Set B scores the receipt. Lazarus never grades its own homework.
+            <strong>Evidence boundary:</strong> Generated inputs are reported as evidence only; this pipeline does not claim held-out scoring or formal proof.
           </div>
         </div>
       </div>

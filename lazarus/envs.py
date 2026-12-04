@@ -59,3 +59,17 @@ def freeze(py) -> dict:
             n, v = ln.split("==", 1)
             pk[n.strip()] = v.strip()
     return pk
+
+
+def metadata(py, method="uv", as_of=None) -> dict:
+    """Return reproducibility metadata without executing repository code."""
+    rc, out, err = run([str(py), "--version"])
+    if rc:
+        raise EnvError(f"could not inspect interpreter {py}: {err.strip()[-200:]}")
+    return {
+        "method": method,
+        "python": out.strip(),
+        "platform": platform.platform(),
+        "architecture": platform.machine(),
+        "as_of": as_of,
+    }

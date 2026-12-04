@@ -20,6 +20,7 @@ def main(argv=None) -> int:
     r.add_argument("--json", action="store_true")
     r.add_argument("--sandbox", choices=("docker", "process"), default="process",
                    help="execution boundary; process is only for trusted local fixtures")
+    r.add_argument("--probe-file", help="JSONL file with target, args, kwargs, and optional case_id")
     c = sub.add_parser("census", help="Experiment 1: run test suites of many repos on modern Python")
     c.add_argument("repos", help="file with one repo URL or path per line")
     c.add_argument("--out", default="benchmarks/census.md")
@@ -39,8 +40,12 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "revive":
         from .pipeline import revive
-        rec = revive(a.target, a.old_python, a.new_python, a.as_of, a.packages, a.workdir,
-                     ncases=a.cases, sandbox=a.sandbox)
+        try:
+            rec = revive(a.target, a.old_python, a.new_python, a.as_of, a.packages, a.workdir,
+                         ncases=a.cases, sandbox=a.sandbox, probe_file=a.probe_file)
+        except Exception as error:
+            print(f"lazarus: {type(error).__name__}: {error}", file=sys.stderr)
+            return 3
         print(rec.to_json() if a.json else rec.to_markdown())
         return 0 if rec.verdict in ("VERIFIED", "VERIFIED_NEAR", "PARTIAL") else 1
     if a.cmd == "census":

@@ -4,10 +4,12 @@ import json
 import shutil
 import subprocess
 import tempfile
+import hashlib
 from pathlib import Path
 
 from . import envs, oracle
 from .codemods import modernize_dir
+from .docker_runner import managed_environment
 from .fetch import fetch_repo
 from .kiro_pack import write_pack
 from .receipt import Receipt
@@ -37,6 +39,16 @@ def resolve(target: str, as_of=None):
     return str(p), as_of, p.name
 
 
+def source_metadata(src: str, target: str) -> dict:
+    root = Path(src)
+    metadata_file = root / ".lazarus_meta.json"
+    if metadata_file.exists():
+        return json.loads(metadata_file.read_text())
+    commit = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    return {"source": target, "commit_sha": commit or None,
+            "tree_sha256": hashlib.sha256("\n".join(sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())).encode()).hexdigest()}
+
+
 def unpin(req_file: Path, out: Path) -> Path:
     """Copy requirements without discarding extras, markers, or installer intent."""
     lines = []
@@ -48,36 +60,44 @@ def unpin(req_file: Path, out: Path) -> Path:
     return out
 
 
-def revive(target, old_python="3.8", new_python="3.12", as_of=None, packages=(), workdir=None,
-           seed=1, ncases=12, modules=(), write_kiro=True, log=print, sandbox="process") -> Receipt:
-    validate(sandbox, remote=target.startswith(("http://", "https://", "github.com")))
-    src, as_of, label = resolve(target, as_of)
-    work = Path(workdir or tempfile.mkdtemp(prefix="lz_work_"))
-    old_dir, new_dir = work / "old", work / "new"
-    for d in (old_dir, new_dir):
-        if d.exists():
-            shutil.rmtree(d)
-        shutil.copytree(src, d, ignore=IGNORE)
-    req = old_dir / "requirements.txt"
+def _run_pipeline(src, work, old_dir, new_dir, req, new_req, as_of, label, old_python, new_python,
+                  old_runner, new_runner, old_packages, new_packages, seed, ncases, modules,
+                  write_kiro, log, sandbox, probe_file=None):
     log(f"[1/5] Building the old world: Python {old_python}, packages as of {as_of}")
-    old_py = envs.make_env(work / "env_old", old_python, as_of, packages, req if req.exists() else None)
     log(f"[2/5] Building the new world: Python {new_python}, latest packages")
-    new_req = unpin(req, work / "req_new.txt") if req.exists() else None
-    new_py = envs.make_env(work / "env_new", new_python, None, packages, new_req)
     log("[3/5] Recording ground-truth behavior in the old world")
-    baseline = oracle.run_driver(old_py, old_dir, seed, ncases, modules, sandbox=sandbox)
+    baseline = oracle.run_driver(old_runner, old_dir, seed, ncases, modules, sandbox=sandbox,
+                                 docker_environment=old_runner if sandbox == "docker" else None,
+                                 probe_file=probe_file)
     r = Receipt(repo=label, as_of=as_of, old_python=old_python, new_python=new_python,
-                old_packages=envs.freeze(old_py), new_packages=envs.freeze(new_py))
+                old_packages=old_packages, new_packages=new_packages,
+                probe_config={"seed": seed, "cases": ncases, "modules": list(modules)})
+    r.source = source_metadata(str(src), label)
+    if sandbox == "docker":
+        r.environments = {
+            "old": {"method": "docker", "image": old_runner.image, "python": old_python, "as_of": as_of},
+            "new": {"method": "docker", "image": new_runner.image, "python": new_python, "as_of": None},
+        }
+    else:
+        r.environments = {
+            "old": envs.metadata(old_runner, as_of=as_of),
+            "new": envs.metadata(new_runner),
+        }
     r.notes.append("Environment reconstruction: cutoff-resolved old world; preserved requirement intent for new world.")
     if not baseline:
         r.notes.append("No public functions were discovered; nothing could be verified.")
     log("[4/5] Running the same calls in the new world (before fixes)")
-    r.before = oracle.diff(baseline, oracle.run_driver(new_py, new_dir, seed, ncases, modules, sandbox=sandbox)).to_dict()
+    r.before = oracle.diff(baseline, oracle.run_driver(new_runner, new_dir, seed, ncases, modules, sandbox=sandbox,
+                                                       docker_environment=new_runner if sandbox == "docker" else None,
+                                                       probe_file=probe_file)).to_dict()
     log("[5/5] Applying deterministic fixes and re-verifying")
     changes, advice = modernize_dir(new_dir)
     r.changes = [{"file": f, "rule_id": c.rule_id, "line": c.line, "before": c.before, "after": c.after} for f, cs in changes.items() for c in cs]
     r.advice = [{"file": f, "rule_id": a.rule_id, "line": a.line, "message": a.message} for f, As in advice.items() for a in As]
-    r.after = oracle.diff(baseline, oracle.run_driver(new_py, new_dir, seed, ncases, modules, sandbox=sandbox)).to_dict()
+    r.after = oracle.diff(baseline, oracle.run_driver(new_runner, new_dir, seed, ncases, modules, sandbox=sandbox,
+                                                      docker_environment=new_runner if sandbox == "docker" else None,
+                                                      probe_file=probe_file)).to_dict()
+    r.coverage = r.after.get("coverage", {})
     r.vulns_old, r.vulns_new = osv_count(r.old_packages), osv_count(r.new_packages)
     if r.vulns_old is None:
         r.notes.append("Vulnerability lookup (OSV.dev) was unreachable; counts omitted.")
@@ -87,3 +107,28 @@ def revive(target, old_python="3.8", new_python="3.12", as_of=None, packages=(),
     (work / "RECEIPT.json").write_text(r.to_json())
     r.notes.append(f"Revived tree: {new_dir}")
     return r
+
+
+def revive(target, old_python="3.8", new_python="3.12", as_of=None, packages=(), workdir=None,
+           seed=1, ncases=12, modules=(), write_kiro=True, log=print, sandbox="process", probe_file=None) -> Receipt:
+    validate(sandbox, remote=target.startswith(("http://", "https://", "github.com")))
+    src, as_of, label = resolve(target, as_of)
+    work = Path(workdir or tempfile.mkdtemp(prefix="lz_work_"))
+    old_dir, new_dir = work / "old", work / "new"
+    for d in (old_dir, new_dir):
+        if d.exists():
+            shutil.rmtree(d)
+        shutil.copytree(src, d, ignore=IGNORE)
+    req = old_dir / "requirements.txt"
+    new_req = unpin(req, work / "req_new.txt") if req.exists() else None
+    if sandbox == "docker":
+        with managed_environment(old_python, req if req.exists() else None, packages, as_of) as old_env:
+            with managed_environment(new_python, new_req, packages, None) as new_env:
+                return _run_pipeline(src, work, old_dir, new_dir, req, new_req, as_of, label,
+                                     old_python, new_python, old_env, new_env, {}, {}, seed, ncases,
+                                     modules, write_kiro, log, sandbox, probe_file)
+    old_py = envs.make_env(work / "env_old", old_python, as_of, packages, req if req.exists() else None)
+    new_py = envs.make_env(work / "env_new", new_python, None, packages, new_req)
+    return _run_pipeline(src, work, old_dir, new_dir, req, new_req, as_of, label,
+                         old_python, new_python, old_py, new_py, envs.freeze(old_py), envs.freeze(new_py),
+                         seed, ncases, modules, write_kiro, log, sandbox, probe_file)

@@ -12,4 +12,4 @@ Lazarus records what old code does in its original-era environment, replays the 
 | [IMPLEMENTATION.md](IMPLEMENTATION.md) | Exactly what to build |
 | [PLAN.md](PLAN.md) | 15-day schedule, gates, benchmark, submission |
 
-Status: planning kit. Code starts at Phase 1 (see `IMPLEMENTATION.md` section 11). MIT licensed.
+Status: Python-first verification prototype with tested oracle, receipt, fetch, and fail-closed Docker execution paths. Docker integration requires a running Docker daemon. Generated probes are evidence, not formal proof. See `TESTING.md` and `SECURITY.md` for limits. MIT licensed.

@@ -12,5 +12,5 @@ def test_demo_revives_with_verified_behavior(tmp_path):
     r = revive(str(demo), as_of="2020-01-01", workdir=str(tmp_path), log=lambda *_: None)
     assert r.before["score"] < 50          # red: broken on modern Python
     assert r.after["score"] == 100.0       # green: behavior identical to the old world
-    assert r.verdict == "REVIVED"
+    assert r.verdict == "VERIFIED"
     assert (tmp_path / "new" / ".kiro" / "specs" / "behavior-lock" / "requirements.md").exists()

@@ -18,12 +18,43 @@ def test_new_crash_and_changed_and_exception_types():
     old = {"m.f": [case("a", {"ok": 1}), case("b", {"ok": 1}), case("c", {"exc": "TypeError"}), case("d", {"exc": "TypeError"})]}
     new = {"m.f": [case("a", {"exc": "AttributeError"}), case("b", {"ok": 2}), case("c", {"exc": "TypeError"}), case("d", {"exc": "ValueError"})]}
     b = diff(old, new)
-    assert b.kinds() == {"new_crash": 1, "changed": 2} and b.equal == 1
+    assert b.kinds() == {"EXECUTION_ERROR": 1, "VALUE_MISMATCH": 1, "EXCEPTION_MISMATCH": 1}
+    assert b.equal == 1 and b.different == 3
 
 
 def test_input_drift_excluded():
     b = diff({"m.f": [case("a", {"ok": 1})]}, {"m.f": [case("DIFFERENT", {"ok": 9})]})
-    assert b.compared == 0 and b.input_drift == 1 and verdict(b.to_dict()) == "UNVERIFIED"
+    assert b.compared == 0 and b.input_drift == 1 and b.invalid == 1 and verdict(b.to_dict()) == "UNVERIFIED"
+
+
+def test_extra_case_is_invalid_not_silently_dropped():
+    old = {"m.f": [case("a", {"ok": 1}), case("b", {"ok": 2})]}
+    new = {"m.f": [case("a", {"ok": 1})]}
+    b = diff(old, new)
+    assert b.equal == 1 and b.invalid == 1 and b.kinds() == {"INVALID_CASE": 1}
+
+
+def test_case_ids_prevent_reordered_inputs_from_passing():
+    old = {"m.f": [
+        {"case_id": "a", "args": "first", "out": {"ok": 1}},
+        {"case_id": "b", "args": "second", "out": {"ok": 2}},
+    ]}
+    new = {"m.f": [
+        {"case_id": "b", "args": "second", "out": {"ok": 2}},
+        {"case_id": "a", "args": "first", "out": {"ok": 1}},
+    ]}
+    b = diff(old, new)
+    assert b.equal == 2 and b.invalid == 0
+
+
+def test_near_match_is_counted_separately():
+    b = diff({"m.f": [case("1", {"ok": 0.1 + 0.2})]}, {"m.f": [case("1", {"ok": 0.3})]})
+    assert b.near == 1 and b.exact == 0 and b.equal == 1
+
+
+def test_new_function_is_reported():
+    b = diff({"m.f": [case("a", {"ok": 1})]}, {"m.f": [case("a", {"ok": 1})], "m.g": []})
+    assert b.new_functions == 1 and b.kinds() == {"new_function": 1}
 
 
 def test_missing_function_and_import_error():

@@ -22,8 +22,9 @@ def write_pack(root, receipt, baseline: dict, max_specs: int = 15) -> list:
     for fn, cases in baseline.items():
         if fn.startswith("<import>"):
             continue
-        for c in cases:
-            if "ok" in c["out"] and n < max_specs:
+        case_list = cases.values() if isinstance(cases, dict) else cases
+        for c in case_list:
+            if isinstance(c, dict) and "out" in c and "ok" in c["out"] and n < max_specs:
                 n += 1
                 lines.append(f"{n}. WHEN `{fn}` is called with `{c['args'][:80]}` THEN the system SHALL return `{json.dumps(c['out']['ok'])[:80]}`.")
                 break

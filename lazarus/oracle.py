@@ -15,7 +15,7 @@ MARK = "@@LAZARUS@@"
 
 # Runs INSIDE the target environment (stdlib only). Deterministic for a given seed.
 DRIVER = r'''
-import sys, os, json, random, inspect, importlib, signal, re, tempfile, io, contextlib, socket, copy, warnings, enum, ast, typing
+import sys, os, json, math, random, inspect, importlib, signal, re, tempfile, io, contextlib, socket, copy, warnings, enum, ast, typing
 warnings.simplefilter("ignore")
 root, seed, ncases = sys.argv[1], sys.argv[2], int(sys.argv[3])
 arguments = sys.argv[4:]
